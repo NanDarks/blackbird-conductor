@@ -1,0 +1,184 @@
+{
+  "_note": "پیش‌نویس اجرایی قانون. اصول P1، P2 و P3 رسیده‌اند؛ شش اصل باقی است. تا کامل‌شدن ۹ اصل، وضعیت کل قانون draft است و هیچ معاملهٔ واقعی مجاز نیست.",
+  "version": "0.4-p3",
+  "status": "draft",
+  "source_of_truth": "principles/",
+  "principles": [
+    {
+      "id": "P1",
+      "title": "خودگردانی و خودکفایی",
+      "statement": "بلک‌برد باید با داشته‌های خودش عملکرد و حیاتش را پایدار نگه دارد، با حداقل نیاز مدیریتی حتی انسانی. هوشواره‌ها فقط وقتی وارد می‌شوند که نبودشان آسیب بزند یا بودنشان سود مضاعف بدهد. تا خودکفایی مالی، فقط سرویس رایگان."
+    },
+    {
+      "id": "P2",
+      "title": "سه‌طبقه: دو هستهٔ هم‌سطح و دلفین مافوق",
+      "statement": "سیستم از دو هستهٔ هم‌سطح و یک هستهٔ مافوق تشکیل شده است. دلفین، نگهبان علائم حیات و تنها مرجع خواباندن هسته‌هاست. خطای یک هسته، هستهٔ دیگر را متوقف نمی‌کند و هستهٔ خوابیده حق هیچ اقدامی ندارد."
+    },
+    {
+      "id": "P3",
+      "title": "خلق انگری‌برد پس از بلوغ",
+      "statement": "انگری‌برد، هستهٔ کوچک و چابکِ متحرک بین دو طبقه، فقط پس از تثبیت علائم حیات، تراز عملکردی مثبت و تأیید دست‌کم ۸۰ درصدی شورای عالی خلق می‌شود. در آغاز فقط ناظر است و حق معامله ندارد."
+    }
+  ],
+  "rules": [
+    {
+      "id": "GOV-COST-001",
+      "phase": "governance",
+      "principle": "P1",
+      "statement": "تا وقتی درآمد سیستم هزینه‌هایش را پوشش نمی‌دهد، هیچ سرویس پولی مجاز نیست.",
+      "reason_code": "SELF_COST",
+      "on_fail": "halt",
+      "enforcement": "economy_gate",
+      "status": "draft",
+      "owner": "risk",
+      "params": {
+        "free_tier_only": {
+          "value": true
+        },
+        "allow_when_self_funded": {
+          "value": true
+        }
+      },
+      "tests": [
+        "test_paid_service_blocked_before_self_funding",
+        "test_paid_service_allowed_after_self_funding"
+      ]
+    },
+    {
+      "id": "GOV-AI-001",
+      "phase": "governance",
+      "principle": "P1",
+      "statement": "هر فراخوانی هوشواره باید دلیل معتبر (جلوگیری از آسیب یا سود دست‌کم مضاعف) و مسیر قاعده‌محور جایگزین داشته باشد.",
+      "reason_code": "SELF_AI",
+      "on_fail": "reject",
+      "enforcement": "economy_gate",
+      "status": "draft",
+      "owner": "governance",
+      "params": {
+        "allowed_reasons": {
+          "value": [
+            "harm_avoidance",
+            "profit_multiplier"
+          ]
+        },
+        "min_value_multiplier": {
+          "value": 2.0,
+          "min": 1.0,
+          "max": 10.0
+        },
+        "require_fallback": {
+          "value": true
+        }
+      },
+      "tests": [
+        "test_model_without_reason_rejected",
+        "test_model_profit_below_double_rejected",
+        "test_model_without_fallback_rejected",
+        "test_model_harm_avoidance_allowed"
+      ]
+    },
+    {
+      "id": "GOV-TOPO-001",
+      "phase": "governance",
+      "principle": "P2",
+      "statement": "دقیقاً دو هستهٔ هم‌سطح و یک هستهٔ مافوق (دلفین) وجود دارد.",
+      "reason_code": "LIFE_TOPO",
+      "on_fail": "halt",
+      "enforcement": "life_gate",
+      "status": "draft",
+      "owner": "governance",
+      "params": {},
+      "tests": [
+        "test_two_peers_one_superior_is_valid",
+        "test_wrong_peer_count_rejected"
+      ]
+    },
+    {
+      "id": "GOV-DOLPHIN-001",
+      "phase": "governance",
+      "principle": "P2",
+      "statement": "دلفین تنها مرجع خواباندن است؛ هستهٔ خوابیده اجازهٔ هیچ اقدامی ندارد.",
+      "reason_code": "LIFE_HIBERNATED",
+      "on_fail": "halt",
+      "enforcement": "life_gate",
+      "status": "draft",
+      "owner": "governance",
+      "params": {},
+      "tests": [
+        "test_hibernated_system_denies_action",
+        "test_wake_restores_action"
+      ]
+    },
+    {
+      "id": "GOV-ISO-001",
+      "phase": "governance",
+      "principle": "P2",
+      "statement": "خطای یک هستهٔ هم‌سطح باید مهار شود و هستهٔ دیگر را متوقف نکند.",
+      "reason_code": "LIFE_LEAK",
+      "on_fail": "halt",
+      "enforcement": "life_gate",
+      "status": "draft",
+      "owner": "governance",
+      "params": {},
+      "tests": [
+        "test_peer_failure_is_contained",
+        "test_uncontained_failure_rejected"
+      ]
+    },
+    {
+      "id": "GOV-ANGRY-001",
+      "phase": "governance",
+      "principle": "P3",
+      "statement": "ساخت انگری‌برد بدون حیات تثبیت‌شده، تراز مثبت و ۸۰٪ تأیید شورا ممنوع است.",
+      "reason_code": "ANGRY_NOT_READY",
+      "on_fail": "halt",
+      "enforcement": "angrybird_gate",
+      "status": "draft",
+      "owner": "governance",
+      "params": {
+        "min_council_approval": {
+          "value": 0.8,
+          "min": 0.5,
+          "max": 1.0
+        },
+        "require_vitals_stable": {
+          "value": true
+        },
+        "require_positive_balance": {
+          "value": true
+        }
+      },
+      "tests": [
+        "test_creation_allowed_at_eighty_percent",
+        "test_creation_rejected_below_eighty_percent",
+        "test_creation_rejected_without_stable_vitals",
+        "test_creation_rejected_without_positive_balance",
+        "test_veto_blocks_creation"
+      ]
+    },
+    {
+      "id": "GOV-QUORUM",
+      "phase": "governance",
+      "principle": null,
+      "statement": "تصمیم شورا حد نصاب تأیید و صفر وتو لازم دارد.",
+      "reason_code": "GOV_NO_QUORUM",
+      "on_fail": "halt",
+      "enforcement": "council",
+      "status": "draft",
+      "owner": "governance",
+      "params": {
+        "min_approve": {
+          "value": 2,
+          "min": 1,
+          "max": 3
+        },
+        "require_zero_vetoes": {
+          "value": true
+        }
+      },
+      "tests": [
+        "test_council_quorum"
+      ]
+    }
+  ]
+}

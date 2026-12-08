@@ -1,0 +1,346 @@
+# قانون به‌صورت کد — پیش‌نویس ۰.۱
+# وضعیت: draft — مقادیر از قانون اساسی و مرجع JS گرفته شده‌اند، اما هنوز تصویب نهایی نشده‌اند.
+# تصمیم باز: D-001 (نسخهٔ رسمی) و D-003..D-007 (مقادیر).
+# قاعده: هیچ کد تولیدی نباید عدد سیاستی را مستقیم تکرار کند؛ فقط از این فایل.
+
+version: 0.1
+status: draft
+source_of_truth: "pending D-001"
+owner: conductor
+
+meta:
+  - id: META-001
+    statement: "هر قاعده یک پیاده‌سازی، یک محل اجرا، و حداقل یک تست مثبت و منفی دارد."
+    owner: conductor
+    enforcement: review
+    fail_mode: closed
+    status: ratified
+  - id: META-002
+    statement: "config فقط در بازهٔ مجاز همین registry مقدار می‌دهد؛ اختلاف = بالا نیامدن."
+    owner: conductor
+    enforcement: boot_validator
+    fail_mode: closed
+    status: draft
+
+risk:
+  - id: RISK-001
+    statement: "اگر ضرر روزانه به ۴٪ سرمایه برسد، ورود جدید متوقف می‌شود."
+    owner: risk
+    enforcement: risk_kernel
+    params:
+      max_daily_loss_pct: {value: 0.04, min: 0.0, max: 0.10}
+    fail_mode: closed
+    reason_code: RISK_DAILY_LOSS
+    tests: [test_daily_loss_halts_cycle]
+    status: disputed
+    conflicts: [C-001]
+
+  - id: RISK-002
+    statement: "اگر دراوداون از Peak به ۱۲٪ برسد، Kill Switch فعال و ورود متوقف می‌شود."
+    owner: risk
+    enforcement: risk_kernel
+    params:
+      kill_switch_drawdown_pct: {value: 0.12, min: 0.0, max: 0.30}
+    fail_mode: closed
+    reason_code: RISK_DRAWDOWN
+    tests: [test_drawdown_triggers_kill_switch]
+    status: disputed
+    conflicts: [C-002]
+
+  - id: RISK-003
+    statement: "حداکثر ۳۰ معامله در روز مجاز است."
+    owner: risk
+    enforcement: risk_kernel
+    params:
+      max_trades_per_day: {value: 30, min: 1, max: 100}
+    fail_mode: closed
+    reason_code: RISK_MAX_TRADES
+    tests: [test_daily_trade_cap]
+    status: disputed
+    conflicts: [C-003]
+
+  - id: RISK-004
+    statement: "ریسک هر معامله ۰.۵٪ سرمایه است."
+    owner: risk
+    enforcement: sizing
+    params:
+      risk_per_trade_pct: {value: 0.005, min: 0.0001, max: 0.02}
+    fail_mode: closed
+    reason_code: RISK_RISK_PER_TRADE
+    tests: [test_engine_caps_position_at_twenty_percent]
+    status: disputed
+    conflicts: [C-004]
+
+  - id: RISK-005
+    statement: "سقف اندازهٔ هر پوزیشن ۲۰٪ سرمایه است."
+    owner: risk
+    enforcement: sizing
+    params:
+      max_position_pct: {value: 0.20, min: 0.01, max: 0.50}
+    fail_mode: closed
+    reason_code: RISK_MAX_POSITION
+    tests: [test_engine_caps_position_at_twenty_percent]
+    status: disputed
+    conflicts: [C-005]
+
+  - id: RISK-006
+    statement: "حداکثر ۸ پوزیشن باز هم‌زمان مجاز است."
+    owner: risk
+    enforcement: risk_kernel
+    params:
+      max_open_positions: {value: 8, min: 1, max: 20}
+    fail_mode: closed
+    reason_code: RISK_MAX_OPEN
+    tests: []
+    status: draft
+
+  - id: RISK-007
+    statement: "مواجههٔ هر نماد از ۲۵٪ سرمایه بیشتر نمی‌شود."
+    owner: risk
+    enforcement: risk_kernel
+    params:
+      max_symbol_exposure_pct: {value: 0.25, min: 0.01, max: 1.0}
+    fail_mode: closed
+    reason_code: RISK_SYMBOL_EXPOSURE
+    tests: []
+    status: draft
+
+  - id: RISK-008
+    statement: "مواجههٔ خالص از ۷۰٪ سرمایه بیشتر نمی‌شود."
+    owner: risk
+    enforcement: risk_kernel
+    params:
+      max_net_exposure_pct: {value: 0.70, min: 0.0, max: 1.0}
+    fail_mode: closed
+    reason_code: RISK_NET_EXPOSURE
+    tests: []
+    status: draft
+
+  - id: RISK-009
+    statement: "سفارش با نوشنال کمتر از ۱۵ دلار رد می‌شود."
+    owner: risk
+    enforcement: risk_kernel
+    params:
+      min_notional_usd: {value: 15.0, min: 1.0, max: 1000.0}
+    fail_mode: closed
+    reason_code: RISK_MIN_NOTIONAL
+    tests: []
+    status: draft
+
+  - id: RISK-010
+    statement: "چهار باخت متوالی باعث توقف موقت می‌شود."
+    owner: risk
+    enforcement: risk_kernel
+    params:
+      max_consecutive_losses: {value: 4, min: 1, max: 20}
+    fail_mode: closed
+    reason_code: RISK_CONSECUTIVE_LOSSES
+    tests: [test_four_losses_start_cooldown]
+    status: draft
+
+  - id: RISK-011
+    statement: "پس از چهار باخت، Cooldown ۶۰۰ ثانیه‌ای اعمال می‌شود."
+    owner: risk
+    enforcement: risk_kernel
+    params:
+      cooldown_after_loss_ms: {value: 600000, min: 60000, max: 86400000}
+    fail_mode: closed
+    reason_code: RISK_COOLDOWN
+    tests: [test_four_losses_start_cooldown]
+    status: draft
+
+  - id: RISK-012
+    statement: "قیمت کهنه‌تر از ۲۰ ثانیه معتبر نیست و ورود را می‌بندد."
+    owner: data
+    enforcement: risk_kernel
+    params:
+      stale_price_ms: {value: 20000, min: 1000, max: 300000}
+    fail_mode: closed
+    reason_code: RISK_STALE
+    tests: [test_stale_price_blocks_entry]
+    status: draft
+
+  - id: RISK-013
+    statement: "اختلاف قیمت با شاهد مستقل بیش از ۳۵ bps وتو می‌شود."
+    owner: immune
+    enforcement: risk_kernel
+    params:
+      witness_max_divergence_bps: {value: 35.0, min: 1.0, max: 200.0}
+    fail_mode: closed
+    reason_code: RISK_WITNESS
+    tests: [test_witness_spread]
+    status: draft
+
+  - id: RISK-014
+    statement: "اطمینان کمتر از ۰.۵۵ رد می‌شود."
+    owner: council
+    enforcement: risk_kernel
+    params:
+      confidence_floor: {value: 0.55, min: 0.0, max: 1.0}
+    fail_mode: closed
+    reason_code: RISK_CONFIDENCE
+    tests: [test_dolphin_veto_low_conf]
+    status: draft
+
+  - id: RISK-015
+    statement: "هزینه‌ها در Edge و PnL لحاظ می‌شوند: Maker ۲bps، Taker ۵bps، Slippage ۰.۶bps به‌ازای هر ۱۰۰۰ دلار."
+    owner: execution
+    enforcement: cost_model
+    params:
+      maker_fee_bps: {value: 2.0, min: 0.0, max: 50.0}
+      taker_fee_bps: {value: 5.0, min: 0.0, max: 100.0}
+      slippage_bps_per_1k: {value: 0.6, min: 0.0, max: 20.0}
+    fail_mode: closed
+    reason_code: RISK_COST
+    tests: []
+    status: draft
+
+  - id: RISK-016
+    statement: "Board حداقل ۲ رأی موافق از ۳ و صفر وتو نیاز دارد."
+    owner: governance
+    enforcement: council
+    params:
+      min_approve: {value: 2, min: 1, max: 3}
+      require_zero_vetoes: {value: true}
+    fail_mode: closed
+    reason_code: GOV_NO_QUORUM
+    tests: [test_council_disagreement]
+    status: draft
+
+governance:
+  - id: GOV-001
+    statement: "وتوی Risk مستقل است و هیچ رأی یا اجماعی آن را لغو نمی‌کند."
+    owner: governance
+    enforcement: risk_kernel
+    fail_mode: closed
+    status: ratified
+  - id: GOV-002
+    statement: "دادهٔ ناقص، کهنه یا متناقض به WAIT/NO_TRADE منتهی می‌شود، نه عبور."
+    owner: governance
+    enforcement: risk_kernel
+    fail_mode: closed
+    status: ratified
+  - id: GOV-003
+    statement: "هر تصمیم reason_code و rule_ids و نسخهٔ قواعد را ثبت می‌کند."
+    owner: journal
+    enforcement: journal
+    fail_mode: closed
+    status: ratified
+
+data:
+  - id: DATA-001
+    statement: "هر داده منبع، timestamp و کیفیت دارد؛ داده بی‌منبع ساختگی است."
+    owner: data
+    enforcement: data_layer
+    fail_mode: closed
+    status: ratified
+
+journal:
+  - id: JOURNAL-001
+    statement: "دفتر تصمیم append-only و زنجیرهٔ هش است؛ گذشته بازنویسی نمی‌شود."
+    owner: journal
+    enforcement: journal
+    fail_mode: closed
+    tests: [test_journal_chain]
+    status: ratified
+
+execution:
+  - id: EXEC-001
+    statement: "معاملهٔ واقعی فقط پس از Backtest، Paper، Testnet و تأیید صریح انسانی."
+    owner: execution
+    enforcement: gate
+    fail_mode: closed
+    status: ratified
+  - id: EXEC-002
+    statement: "سفارش تکراری/منقضی/بدون تأیید اجرا نمی‌شود."
+    owner: execution
+    enforcement: execution
+    fail_mode: closed
+    status: draft
+
+angrybird:
+  - id: ANGRY-001
+    statement: "بلوغ AngryBird با دقت ۷۵٪ روی نمونهٔ کافی و خارج از نمونه سنجیده می‌شود، نه با جمع امتیاز."
+    owner: angrybird
+    enforcement: evaluator
+    params:
+      min_accuracy: {value: 0.75, min: 0.5, max: 0.99}
+      min_samples: {value: 200, min: 30, max: 10000}
+    fail_mode: closed
+    status: draft
+  - id: ANGRY-002
+    statement: "پس از دو پیش‌بینی درست متوالی، درخواست ورود سوم به شورا می‌رود."
+    owner: angrybird
+    enforcement: council_gate
+    params:
+      required_correct_streak: {value: 2, min: 1, max: 10}
+    fail_mode: closed
+    status: draft
+  - id: ANGRY-003
+    statement: "دو باخت متوالی باعث تعلیق و بازگشت به Paper می‌شود."
+    owner: angrybird
+    enforcement: risk_kernel
+    params:
+      max_consecutive_losses: {value: 2, min: 1, max: 10}
+    fail_mode: closed
+    status: draft
+  - id: ANGRY-004
+    statement: "هر پیش‌بینی باید توسط دو مرجع مستقل تأیید شود؛ یک منبع = تأییدنشده."
+    owner: angrybird
+    enforcement: evaluator
+    params:
+      min_independent_verifiers: {value: 2, min: 2, max: 5}
+    fail_mode: closed
+    status: draft
+  - id: ANGRY-005
+    statement: "تا عبور از فازهای اثبات، AngryBird فقط مشاور read-only است و سفارش نمی‌سازد."
+    owner: angrybird
+    enforcement: gate
+    fail_mode: closed
+    status: draft
+
+ui:
+  - id: UI-001
+    statement: "رابط کاربری read-only است و هیچ منطق ریسک/سود را محاسبه نمی‌کند."
+    owner: ui
+    enforcement: review
+    fail_mode: closed
+    status: draft
+
+conflicts:
+  - id: C-001
+    topic: "ضرر روزانه"
+    values: ["0.04 (قانون/JS/v3.4)", "0.02 (config v3.0)", "0.01 (live/config v3.0)"]
+    decision: D-003
+  - id: C-002
+    topic: "Kill Switch / دراوداون"
+    values: ["0.12 (قانون/JS/v3.4)", "0.20 (config v3.0)", "0.10 (live/config v3.0)"]
+    decision: D-004
+  - id: C-003
+    topic: "سقف معاملات روز"
+    values: ["30 (قانون/JS/v3.4)", "3 (config v3.0)"]
+    decision: D-005
+  - id: C-004
+    topic: "ریسک هر معامله"
+    values: ["0.005 (قانون/JS/v3.4)", "0.0025 (config v3.0)", "0.01 (engine v3.0)"]
+    decision: D-006
+  - id: C-005
+    topic: "سقف هر پوزیشن"
+    values: ["0.20 (قانون/JS/v3.4)", "0.25 (config/engine v3.0)"]
+    decision: D-007
+  - id: C-006
+    topic: "ران‌تایم"
+    values: ["lifecycle", "cores/supervisor"]
+    decision: D-001
+  - id: C-007
+    topic: "پیاده‌سازی"
+    values: ["Python", "JavaScript reference"]
+    decision: D-002
+  - id: C-008
+    topic: "AngryBird"
+    values: ["stub با امتیاز ۷۵", "روایت ۷۵٪ دقت/دو باخت/دو تأیید"]
+    decision: D-009
+  - id: C-009
+    topic: "UI"
+    values: ["تست galaxy.js", "demo.html فعلی بدون galaxy.js"]
+    decision: D-010

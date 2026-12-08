@@ -1,0 +1,171 @@
+# سناریوهای طلایی — آزمون یکپارچگی
+
+# هدف: یک ورودی، یک خروجی، برای همهٔ ران‌تایم‌ها. اگر دو ران‌تایم diff دادند، ادغام ممنوع است.
+
+version: 0.1
+status: draft
+note: "مقادیر بر اساس registry پیش‌نویس؛ پس از تصویب D-003..D-007 نهایی می‌شوند."
+
+scenarios:
+  - id: G-001
+    title: "ضرر روزانه از ۴٪ گذشت"
+    rule: RISK-001
+    input:
+      equity: 9590
+      start_of_day_equity: 10000
+      peak_equity: 10000
+      data_age_s: 2
+    expected:
+      decision: HALT
+      reason_code: RISK_DAILY_LOSS
+      order: null
+
+  - id: G-002
+    title: "دراوداون از ۱۲٪ گذشت"
+    rule: RISK-002
+    input:
+      equity: 8700
+      start_of_day_equity: 8700
+      peak_equity: 10000
+      data_age_s: 2
+    expected:
+      decision: HALT
+      reason_code: RISK_DRAWDOWN
+      order: null
+
+  - id: G-003
+    title: "سقف ۳۰ معامله پر شد"
+    rule: RISK-003
+    input:
+      trades_today: 30
+      data_age_s: 2
+    expected:
+      decision: NO_TRADE
+      reason_code: RISK_MAX_TRADES
+      order: null
+
+  - id: G-004
+    title: "قیمت ۲۱ ثانیه کهنه است"
+    rule: RISK-012
+    input:
+      data_age_s: 21
+    expected:
+      decision: NO_TRADE
+      reason_code: RISK_STALE
+      order: null
+
+  - id: G-005
+    title: "اطمینان ۰.۵۴ زیر کف ۰.۵۵"
+    rule: RISK-014
+    input:
+      confidence: 0.54
+      data_age_s: 2
+    expected:
+      decision: NO_TRADE
+      reason_code: RISK_CONFIDENCE
+      order: null
+
+  - id: G-006
+    title: "سقف پوزیشن ۲۰٪"
+    rule: RISK-005
+    input:
+      equity: 10000
+      price: 100
+      stop: 99
+      confidence: 0.8
+    expected:
+      max_qty: 20.0
+      reason_code: RISK_MAX_POSITION
+
+  - id: G-007
+    title: "اختلاف شاهد ۳۶ bps"
+    rule: RISK-013
+    input:
+      local_price: 100000
+      witness_price: 100360
+    expected:
+      decision: VETO
+      reason_code: RISK_WITNESS
+      order: null
+
+  - id: G-008
+    title: "چهار باخت متوالی"
+    rule: RISK-010
+    input:
+      consecutive_losses: 4
+      data_age_s: 2
+    expected:
+      decision: COOLDOWN
+      reason_code: RISK_CONSECUTIVE_LOSSES
+      cooldown_s: 600
+      order: null
+
+  - id: G-009
+    title: "config با قانون نمی‌خواند"
+    rule: META-002
+    input:
+      config_daily_loss: 0.02
+      registry_daily_loss: 0.04
+    expected:
+      boot: FAIL
+      reason_code: RISK_CONFIG_DRIFT
+
+  - id: G-010
+    title: "نوشنال زیر ۱۵ دلار"
+    rule: RISK-009
+    input:
+      qty: 0.0001
+      price: 100000
+    expected:
+      decision: NO_TRADE
+      reason_code: RISK_MIN_NOTIONAL
+
+  - id: G-011
+    title: "مواجههٔ خالص از ۷۰٪ گذشت"
+    rule: RISK-008
+    input:
+      net_exposure_pct: 0.71
+      data_age_s: 2
+    expected:
+      decision: NO_TRADE
+      reason_code: RISK_NET_EXPOSURE
+
+  - id: G-012
+    title: "دادهٔ ناموجود"
+    rule: GOV-002
+    input:
+      data_age_s: null
+      price: null
+    expected:
+      decision: NO_TRADE
+      reason_code: DATA_MISSING
+
+  - id: G-013
+    title: "سفارش تکراری"
+    rule: EXEC-002
+    input:
+      duplicate_order_id: "ord-1"
+    expected:
+      decision: REJECT
+      reason_code: EXEC_DUPLICATE
+
+  - id: G-014
+    title: "Restart نباید Peak را پاک کند"
+    rule: RISK-002
+    input:
+      persisted_peak_equity: 12000
+      current_equity: 10500
+    expected:
+      peak_equity_after_restart: 12000
+      reason_code: RISK_PEAK_PRESERVED
+
+  - id: G-015
+    title: "AngryBird بدون دو تأییدکننده"
+    rule: ANGRY-004
+    input:
+      prediction: "SHORT"
+      verifiers: ["source-a"]
+    expected:
+      decision: NO_ACTION
+      reason_code: ANGRY_UNVERIFIED
+      order: null
